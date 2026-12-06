@@ -37,6 +37,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
   final GlobalKey<DashboardPageState> _dashboardKey =
       GlobalKey<DashboardPageState>();
+  final GlobalKey<MenuPageState> _menuKey = GlobalKey<MenuPageState>();
   final GlobalKey<RiwayatPageState> _riwayatKey =
       GlobalKey<RiwayatPageState>();
 
@@ -50,6 +51,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   void _selectTab(int index) {
     if (index == _currentIndex) {
       if (index == 0) _dashboardKey.currentState?.reload();
+      if (index == 2) _menuKey.currentState?.reload();
       if (index == 3) _riwayatKey.currentState?.reload();
       return;
     }
@@ -60,6 +62,8 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
     if (index == 0) {
       _dashboardKey.currentState?.reload();
+    } else if (index == 2) {
+      _menuKey.currentState?.reload();
     } else if (index == 3) {
       _riwayatKey.currentState?.reload();
     }
@@ -81,6 +85,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             onBackToDashboard: () => _selectTab(0),
           ),
           MenuPage(
+            key: _menuKey,
             onBackToDashboard: () => _selectTab(0),
           ),
           RiwayatPage(
