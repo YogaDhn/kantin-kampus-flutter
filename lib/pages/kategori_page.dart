@@ -77,213 +77,14 @@ class _KategoriPageState extends State<KategoriPage> {
   }
 
   Future<void> _showKategoriForm({KategoriModel? initial}) async {
-    final formKey = GlobalKey<FormState>();
-    final controller = TextEditingController(text: initial?.nama ?? '');
-    var isSaving = false;
-    String? submitError;
-
     final saved = await showDialog<bool>(
       context: context,
-      barrierDismissible: !isSaving,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            Future<void> submit() async {
-              if (isSaving) return;
-              if (!formKey.currentState!.validate()) return;
-
-              setDialogState(() {
-                isSaving = true;
-                submitError = null;
-              });
-
-              final trimmedName = controller.text.trim();
-              try {
-                final db = await DbHelper.instance.database;
-                if (initial == null) {
-                  await db.insert(
-                    'kategori',
-                    KategoriModel(nama: trimmedName).toMap(),
-                  );
-                } else {
-                  await db.update(
-                    'kategori',
-                    initial.copyWith(nama: trimmedName).toMap(),
-                    where: 'id = ?',
-                    whereArgs: [initial.id],
-                  );
-                }
-
-                if (dialogContext.mounted) {
-                  Navigator.of(dialogContext).pop(true);
-                }
-              } catch (_) {
-                if (dialogContext.mounted) {
-                  setDialogState(() {
-                    isSaving = false;
-                    submitError = 'Gagal menyimpan kategori ke database.';
-                  });
-                }
-              }
-            }
-
-            final textTheme = Theme.of(context).textTheme;
-            final isEdit = initial != null;
-
-            return AlertDialog(
-              backgroundColor: AppColors.background,
-              surfaceTintColor: Colors.transparent,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.card),
-                side: const BorderSide(color: AppColors.border),
-              ),
-              title: Text(
-                isEdit ? 'Ubah Kategori' : 'Tambah Kategori Baru',
-                style: textTheme.headlineMedium,
-              ),
-              content: SingleChildScrollView(
-                child: Form(
-                  key: formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TextFormField(
-                        controller: controller,
-                        autofocus: true,
-                        enabled: !isSaving,
-                        textCapitalization: TextCapitalization.words,
-                        textInputAction: TextInputAction.done,
-                        onFieldSubmitted: (_) => submit(),
-                        decoration: InputDecoration(
-                          labelText: 'Nama Kategori',
-                          hintText: 'Contoh: Makanan Berat',
-                          filled: true,
-                          fillColor: AppColors.surfaceCard,
-                          border: OutlineInputBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.control),
-                            borderSide:
-                                const BorderSide(color: AppColors.border),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.control),
-                            borderSide:
-                                const BorderSide(color: AppColors.border),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.control),
-                            borderSide: const BorderSide(
-                              color: AppColors.primaryDeep,
-                              width: 2,
-                            ),
-                          ),
-                          errorBorder: OutlineInputBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.control),
-                            borderSide: const BorderSide(
-                              color: AppColors.error,
-                              width: 1.5,
-                            ),
-                          ),
-                          focusedErrorBorder: OutlineInputBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.control),
-                            borderSide: const BorderSide(
-                              color: AppColors.error,
-                              width: 2,
-                            ),
-                          ),
-                        ),
-                        validator: (value) {
-                          final trimmed = value?.trim() ?? '';
-                          if (trimmed.isEmpty) {
-                            return 'Nama kategori tidak boleh kosong.';
-                          }
-                          final duplicate = _items.any(
-                            (item) =>
-                                item.kategori.id != initial?.id &&
-                                item.kategori.nama.toLowerCase() ==
-                                    trimmed.toLowerCase(),
-                          );
-                          if (duplicate) {
-                            return 'Kategori "$trimmed" sudah terdaftar.';
-                          }
-                          return null;
-                        },
-                      ),
-                      if (submitError != null) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        Container(
-                          padding: const EdgeInsets.all(AppSpacing.sm),
-                          decoration: BoxDecoration(
-                            color: AppColors.errorSoft,
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.control),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.error_outline_rounded,
-                                size: 18,
-                                color: AppColors.error,
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              Expanded(
-                                child: Text(
-                                  submitError!,
-                                  style: textTheme.bodyMedium?.copyWith(
-                                    color: AppColors.error,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              actionsPadding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                0,
-                AppSpacing.md,
-                AppSpacing.md,
-              ),
-              actions: [
-                TextButton(
-                  onPressed: isSaving
-                      ? null
-                      : () => Navigator.of(dialogContext).pop(false),
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                    foregroundColor: AppColors.textSecondary,
-                  ),
-                  child: const Text('Batal'),
-                ),
-                ElevatedButton(
-                  onPressed: isSaving ? null : submit,
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(112, 48),
-                    backgroundColor: AppColors.primaryDeep,
-                    foregroundColor: AppColors.onPrimary,
-                    textStyle: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  child: Text(isSaving ? 'Menyimpan...' : 'Simpan'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      barrierDismissible: false,
+      builder: (_) => _KategoriFormDialog(
+        initial: initial,
+        existingItems: _items,
+      ),
     );
-
-    controller.dispose();
 
     if (saved == true && mounted) {
       _showSnackBar(
@@ -431,6 +232,7 @@ class _KategoriPageState extends State<KategoriPage> {
   }
 
   void _showSnackBar(String message, {bool isError = false}) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -685,6 +487,268 @@ class _KategoriCard extends StatelessWidget {
               ),
               icon: const Icon(Icons.delete_outline_rounded, size: 20),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _KategoriFormDialog extends StatefulWidget {
+  final KategoriModel? initial;
+  final List<_KategoriItemData> existingItems;
+
+  const _KategoriFormDialog({
+    required this.initial,
+    required this.existingItems,
+  });
+
+  @override
+  State<_KategoriFormDialog> createState() => _KategoriFormDialogState();
+}
+
+class _KategoriFormDialogState extends State<_KategoriFormDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _controller;
+  late final FocusNode _focusNode;
+
+  bool _isSaving = false;
+  bool _isClosing = false;
+  String? _submitError;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initial?.nama ?? '');
+    _focusNode = FocusNode();
+  }
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _closeDialog(bool result) {
+    if (_isClosing) return;
+    _isClosing = true;
+
+    _focusNode.unfocus();
+    FocusScope.of(context).unfocus();
+
+    if (!mounted) return;
+    Navigator.of(context).pop(result);
+  }
+
+  Future<void> _submit() async {
+    if (_isSaving || _isClosing) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    setState(() {
+      _isSaving = true;
+      _submitError = null;
+    });
+
+    final trimmedName = _controller.text.trim();
+    try {
+      final db = await DbHelper.instance.database;
+      final initial = widget.initial;
+      if (initial == null) {
+        await db.insert(
+          'kategori',
+          KategoriModel(nama: trimmedName).toMap(),
+        );
+      } else {
+        await db.update(
+          'kategori',
+          initial.copyWith(nama: trimmedName).toMap(),
+          where: 'id = ?',
+          whereArgs: [initial.id],
+        );
+      }
+
+      if (!mounted) return;
+      _closeDialog(true);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _submitError = 'Gagal menyimpan kategori ke database.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final isEdit = widget.initial != null;
+
+    return PopScope(
+      canPop: !_isSaving,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) {
+          _isClosing = true;
+          _focusNode.unfocus();
+        }
+      },
+      child: AlertDialog(
+        backgroundColor: AppColors.background,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          side: const BorderSide(color: AppColors.border),
+        ),
+        titlePadding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.md,
+          AppSpacing.sm,
+          AppSpacing.xs,
+        ),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                isEdit ? 'Ubah Kategori' : 'Tambah Kategori Baru',
+                style: textTheme.headlineMedium,
+              ),
+            ),
+            IconButton(
+              onPressed: _isSaving ? null : () => _closeDialog(false),
+              tooltip: 'Tutup',
+              style: IconButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                foregroundColor: AppColors.textSecondary,
+              ),
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: _controller,
+                  focusNode: _focusNode,
+                  autofocus: true,
+                  enabled: !_isSaving,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _submit(),
+                  decoration: InputDecoration(
+                    labelText: 'Nama Kategori',
+                    hintText: 'Contoh: Makanan Berat',
+                    filled: true,
+                    fillColor: AppColors.surfaceCard,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.control),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.control),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.control),
+                      borderSide: const BorderSide(
+                        color: AppColors.primaryDeep,
+                        width: 2,
+                      ),
+                    ),
+                    errorBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.control),
+                      borderSide: const BorderSide(
+                        color: AppColors.error,
+                        width: 1.5,
+                      ),
+                    ),
+                    focusedErrorBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.control),
+                      borderSide: const BorderSide(
+                        color: AppColors.error,
+                        width: 2,
+                      ),
+                    ),
+                  ),
+                  validator: (value) {
+                    final trimmed = value?.trim() ?? '';
+                    if (trimmed.isEmpty) {
+                      return 'Nama kategori tidak boleh kosong.';
+                    }
+                    final duplicate = widget.existingItems.any(
+                      (item) =>
+                          item.kategori.id != widget.initial?.id &&
+                          item.kategori.nama.toLowerCase() ==
+                              trimmed.toLowerCase(),
+                    );
+                    if (duplicate) {
+                      return 'Kategori "$trimmed" sudah terdaftar.';
+                    }
+                    return null;
+                  },
+                ),
+                if (_submitError != null) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    decoration: BoxDecoration(
+                      color: AppColors.errorSoft,
+                      borderRadius: BorderRadius.circular(AppRadius.control),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.error_outline_rounded,
+                          size: 18,
+                          color: AppColors.error,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            _submitError!,
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: AppColors.error,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          0,
+          AppSpacing.md,
+          AppSpacing.md,
+        ),
+        actions: [
+          TextButton(
+            onPressed: _isSaving ? null : () => _closeDialog(false),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              foregroundColor: AppColors.textSecondary,
+            ),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: _isSaving ? null : _submit,
+            style: ElevatedButton.styleFrom(
+              minimumSize: const Size(112, 48),
+              backgroundColor: AppColors.primaryDeep,
+              foregroundColor: AppColors.onPrimary,
+              textStyle: textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            child: Text(_isSaving ? 'Menyimpan...' : 'Simpan'),
           ),
         ],
       ),
