@@ -1,4 +1,8 @@
 # kantin_kampus
+Nama anggota kelompok:
+I PUTU YOGA DHANDI WIJAYA
+ILHAM MAULANA KUSUMA
+I GEDE SUMERYASA
 
 A new Flutter project.
 
