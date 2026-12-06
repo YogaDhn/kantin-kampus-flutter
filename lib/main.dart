@@ -38,6 +38,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   final GlobalKey<DashboardPageState> _dashboardKey =
       GlobalKey<DashboardPageState>();
   final GlobalKey<MenuPageState> _menuKey = GlobalKey<MenuPageState>();
+  final GlobalKey<KasirPageState> _kasirKey = GlobalKey<KasirPageState>();
   final GlobalKey<RiwayatPageState> _riwayatKey =
       GlobalKey<RiwayatPageState>();
 
@@ -48,11 +49,21 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     FloatingNavItem(label: 'Riwayat', icon: Icons.receipt_long_rounded),
   ];
 
+  void _reloadTabData(int index) {
+    if (index == 0) {
+      _dashboardKey.currentState?.reload();
+    } else if (index == 1) {
+      _kasirKey.currentState?.reload();
+    } else if (index == 2) {
+      _menuKey.currentState?.reload();
+    } else if (index == 3) {
+      _riwayatKey.currentState?.reload();
+    }
+  }
+
   void _selectTab(int index) {
     if (index == _currentIndex) {
-      if (index == 0) _dashboardKey.currentState?.reload();
-      if (index == 2) _menuKey.currentState?.reload();
-      if (index == 3) _riwayatKey.currentState?.reload();
+      _reloadTabData(index);
       return;
     }
 
@@ -60,13 +71,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       _currentIndex = index;
     });
 
-    if (index == 0) {
-      _dashboardKey.currentState?.reload();
-    } else if (index == 2) {
-      _menuKey.currentState?.reload();
-    } else if (index == 3) {
-      _riwayatKey.currentState?.reload();
-    }
+    _reloadTabData(index);
   }
 
   @override
@@ -82,7 +87,12 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             onOpenRiwayat: () => _selectTab(3),
           ),
           KasirPage(
+            key: _kasirKey,
             onBackToDashboard: () => _selectTab(0),
+            onOrderCompleted: () {
+              _dashboardKey.currentState?.reload();
+              _riwayatKey.currentState?.reload();
+            },
           ),
           MenuPage(
             key: _menuKey,
